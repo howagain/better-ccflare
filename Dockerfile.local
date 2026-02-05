@@ -1,0 +1,23 @@
+FROM debian:bookworm-slim
+
+RUN apt-get update && \
+    apt-get install -y sqlite3 ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy the locally-built binary
+COPY better-ccflare-bin /usr/local/bin/better-ccflare
+RUN chmod +x /usr/local/bin/better-ccflare
+
+# Create non-root user
+RUN groupadd -r ccflare && useradd -r -g ccflare ccflare
+RUN mkdir -p /data && chown -R ccflare:ccflare /data
+
+ENV XDG_CONFIG_HOME=/data
+
+USER ccflare
+VOLUME ["/data"]
+
+ENTRYPOINT ["/usr/local/bin/better-ccflare"]
+CMD ["--serve", "--port", "8080"]

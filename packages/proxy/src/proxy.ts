@@ -236,12 +236,28 @@ export async function handleProxy(
 	const { modifiedBody, agentUsed, originalModel, appliedModel } =
 		await interceptAndModifyRequest(requestBodyBuffer, ctx.dbOps);
 
+	// 4a. Ensure Claude Code system prompt for OAuth compatibility
+	// Required: system prompt must start with "You are Claude Code, Anthropic's official CLI for Claude."
+	const { ensureClaudeCodeSystemPrompt, renameToolsInRequest } = await import("./handlers/tool-renamer");
+	const { modifiedBody: promptInjectedBody } =
+		ensureClaudeCodeSystemPrompt(modifiedBody || requestBodyBuffer);
+
+	// 4b. Rename conflicting tool names for Claude Max OAuth compatibility
+	// Tools named 'read', 'write', 'edit' conflict with Claude Code builtins
+	const { modifiedBody: toolRenamedBody, hasRenames: hasToolRenames } =
+		renameToolsInRequest(promptInjectedBody || modifiedBody || requestBodyBuffer);
+
 	// Use modified body if available
-	const finalBodyBuffer = modifiedBody || requestBodyBuffer;
+	const finalBodyBuffer = toolRenamedBody || modifiedBody || requestBodyBuffer;
 	const finalCreateBodyStream = () => {
 		if (!finalBodyBuffer) return undefined;
 		return new Response(finalBodyBuffer).body ?? undefined;
 	};
+
+	// Track tool renames for response processing
+	if (hasToolRenames) {
+		log.info("Tool names renamed for Claude Max OAuth compatibility");
+	}
 
 	if (agentUsed && originalModel !== appliedModel) {
 		log.info(

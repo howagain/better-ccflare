@@ -3,6 +3,14 @@ export {
 	type AgentInterceptResult,
 	interceptAndModifyRequest,
 } from "./agent-interceptor";
+export {
+	type ToolRenameResult,
+	type ClaudeCodeResult,
+	renameToolsInRequest,
+	restoreToolNamesInResponse,
+	needsToolRenaming,
+	ensureClaudeCodeSystemPrompt,
+} from "./tool-renamer";
 export { proxyUnauthenticated, proxyWithAccount } from "./proxy-operations";
 export { ERROR_MESSAGES, type ProxyContext, TIMING } from "./proxy-types";
 export {
